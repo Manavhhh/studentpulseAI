@@ -27,9 +27,12 @@ import {
   recalculateSkillFromEvidence,
 } from "./scoringEngine";
 
+import { syncStateToFirestore } from "./firebaseClient";
+
 const STORAGE_KEY = "studentpulse_state_v3";
 const THEME_KEY = "studentpulse_theme_v1";
 const VIEW_MODE_KEY = "studentpulse_view_mode_v1";
+const AUTH_UID_KEY = "studentpulse_auth_uid_v1";
 
 interface AppState {
   student: Student;
@@ -538,6 +541,12 @@ function getState(): AppState {
 
 function saveState(state: AppState): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  const uid = localStorage.getItem(AUTH_UID_KEY);
+  if (uid) {
+    syncStateToFirestore(uid, state).catch(() => {
+      // ignore background sync errors if offline
+    });
+  }
 }
 
 function recomputeAllSkills(state: AppState): void {
@@ -700,6 +709,33 @@ export const storage = {
     const fresh = createBlankStudentState(name, roleId);
     saveState(fresh);
     return fresh;
+  },
+
+  setAuthUserSession(info: {
+    uid: string;
+    name: string;
+    email: string;
+    savedAppState?: Record<string, unknown> | null;
+  }): void {
+    localStorage.setItem(AUTH_UID_KEY, info.uid);
+    if (info.savedAppState && typeof info.savedAppState === "object") {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(info.savedAppState));
+    } else {
+      const s = getState();
+      s.student.id = info.uid;
+      s.student.name = info.name || s.student.name;
+      s.student.email = info.email || s.student.email;
+      s.student.is_demo = false;
+      saveState(s);
+    }
+  },
+
+  clearAuthUserSession(): void {
+    localStorage.removeItem(AUTH_UID_KEY);
+  },
+
+  getAuthUid(): string | null {
+    return localStorage.getItem(AUTH_UID_KEY);
   },
 
   completeOnboarding(): void {

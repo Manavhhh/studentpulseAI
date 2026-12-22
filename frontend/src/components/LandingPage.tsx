@@ -17,14 +17,14 @@ interface LandingPageProps {
   theme: ThemeMode;
   onToggleTheme: () => void;
   onStartOnboarding: () => void;
-  onExploreDemo: () => void;
+  onOpenAuth: (mode: "signin" | "signup") => void;
 }
 
 export const LandingPage: React.FC<LandingPageProps> = ({
   theme,
   onToggleTheme,
   onStartOnboarding,
-  onExploreDemo,
+  onOpenAuth,
 }) => {
   return (
     <div className="min-h-screen flex flex-col bg-[#F5F5F7] text-[#1D1D1F] dark:bg-[#080C16] dark:text-[#F5F5F7] transition-colors relative overflow-hidden">
@@ -51,10 +51,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
             <button
-              onClick={onExploreDemo}
-              className="hidden sm:inline-flex px-3.5 py-2 text-xs font-medium rounded-lg border border-slate-300 dark:border-navy-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-navy-800 transition-colors"
+              onClick={() => onOpenAuth("signin")}
+              className="px-3.5 py-2 text-xs font-medium rounded-lg border border-slate-300 dark:border-navy-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-navy-800 transition-colors"
             >
-              Explore Demo
+              Sign In
+            </button>
+            <button
+              onClick={() => onOpenAuth("signup")}
+              className="hidden sm:inline-flex px-3.5 py-2 text-xs font-medium rounded-lg border border-teal-500/40 text-teal-700 dark:text-teal-300 hover:bg-teal-500/10 transition-colors"
+            >
+              Sign Up
             </button>
             <button
               onClick={onStartOnboarding}
@@ -87,14 +93,20 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               onClick={onStartOnboarding}
               className="px-6 py-3 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors shadow-sm"
             >
-              Start Onboarding (3 steps)
+              Get Started
               <ArrowRight className="w-4 h-4" />
             </button>
             <button
-              onClick={onExploreDemo}
+              onClick={() => onOpenAuth("signup")}
               className="px-6 py-3 rounded-xl border border-slate-300 dark:border-navy-700 bg-white dark:bg-navy-900 hover:bg-slate-50 dark:hover:bg-navy-800 text-slate-800 dark:text-slate-100 font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors"
             >
-              Explore Demo Profile (Maya Lin)
+              Sign Up
+            </button>
+            <button
+              onClick={() => onOpenAuth("signin")}
+              className="px-6 py-3 rounded-xl border border-slate-300 dark:border-navy-700 bg-white/60 dark:bg-navy-900/60 hover:bg-slate-50 dark:hover:bg-navy-800 text-slate-700 dark:text-slate-200 font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors"
+            >
+              Sign In
             </button>
           </div>
 

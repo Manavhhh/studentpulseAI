@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { AppShell, TabKey } from "./components/AppShell";
 import { LandingPage } from "./components/LandingPage";
 import { OnboardingFlow } from "./components/OnboardingFlow";
+import { AuthModal } from "./components/AuthModal";
 import { DashboardPage } from "./pages/DashboardPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { AssessmentsPage } from "./pages/AssessmentsPage";
@@ -10,7 +11,6 @@ import { ProjectsPage } from "./pages/ProjectsPage";
 import { InterviewPracticePage } from "./pages/InterviewPracticePage";
 import { ActionPlanPage } from "./pages/ActionPlanPage";
 import { ResumeMatchPage } from "./pages/ResumeMatchPage";
-import { ConfirmModal } from "./components/ConfirmModal";
 import {
   AppViewMode,
   DashboardData,
@@ -23,11 +23,16 @@ import {
 } from "./types";
 import { api } from "./services/api";
 import { storage } from "./services/storage";
+import { firebaseSignOut } from "./services/firebaseClient";
 
 export const App: React.FC = () => {
   const [theme, setTheme] = useState<ThemeMode>(() => storage.getTheme());
   const [viewMode, setViewMode] = useState<AppViewMode>(() => storage.getViewMode());
   const [currentTab, setCurrentTab] = useState<TabKey>("dashboard");
+
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authModalMode, setAuthModalMode] = useState<"signin" | "signup">("signin");
+  const [authUid, setAuthUid] = useState<string | null>(() => storage.getAuthUid());
 
   const [dashboardData, setDashboardData] = useState<DashboardData | null>(null);
   const [student, setStudent] = useState<Student | null>(null);
@@ -39,8 +44,6 @@ export const App: React.FC = () => {
 
   const [loading, setLoading] = useState<boolean>(true);
   const [isSwitchingGoal, setIsSwitchingGoal] = useState<boolean>(false);
-  const [isResetting, setIsResetting] = useState<boolean>(false);
-  const [confirmResetOpen, setConfirmResetOpen] = useState<boolean>(false);
   const [toast, setToast] = useState<{ msg: string; isError?: boolean } | null>(null);
 
   useEffect(() => {
@@ -101,12 +104,33 @@ export const App: React.FC = () => {
     loadAll();
   }, [loadAll]);
 
-  const handleExploreDemo = async () => {
-    storage.resetDemo();
+  const handleOpenAuth = (mode: "signin" | "signup") => {
+    setAuthModalMode(mode);
+    setAuthModalOpen(true);
+  };
+
+  const handleAuthenticated = async (info: {
+    uid: string;
+    name: string;
+    email: string;
+    username: string;
+    savedAppState?: Record<string, unknown> | null;
+  }) => {
+    storage.setAuthUserSession(info);
+    setAuthUid(info.uid);
     storage.setViewMode("app");
     setViewMode("app");
     setCurrentTab("dashboard");
-    await loadAll("Loaded Maya Lin Demo profile.");
+    await loadAll(`Signed in as ${info.name} (${info.email}).`);
+  };
+
+  const handleSignOut = async () => {
+    await firebaseSignOut();
+    storage.clearAuthUserSession();
+    setAuthUid(null);
+    storage.setViewMode("landing");
+    setViewMode("landing");
+    showToast("Signed out.");
   };
 
   const handleStartOnboarding = () => {
@@ -155,19 +179,6 @@ export const App: React.FC = () => {
     }
   };
 
-  const handleResetDemoConfirm = async () => {
-    setConfirmResetOpen(false);
-    setIsResetting(true);
-    try {
-      const resp = await api.resetDemo();
-      await loadAll(resp.message);
-    } catch (err: any) {
-      showToast("Error resetting demo: " + err.message, true);
-    } finally {
-      setIsResetting(false);
-    }
-  };
-
   const handleToggleAction = async (actionId: string, currentStatus: string) => {
     const nextStatus = currentStatus === "Completed" ? "Not Started" : "Completed";
     try {
@@ -180,116 +191,118 @@ export const App: React.FC = () => {
     }
   };
 
-  if (viewMode === "landing") {
-    return (
-      <LandingPage
-        theme={theme}
-        onToggleTheme={toggleTheme}
-        onStartOnboarding={handleStartOnboarding}
-        onExploreDemo={handleExploreDemo}
-      />
-    );
-  }
-
-  if (viewMode === "onboarding") {
-    return (
-      <OnboardingFlow
-        roles={roles}
-        skills={skills}
-        onComplete={handleCompleteOnboarding}
-        onBackToLanding={() => {
-          storage.setViewMode("landing");
-          setViewMode("landing");
-        }}
-      />
-    );
-  }
-
   return (
     <>
-      <AppShell
-        currentTab={currentTab}
-        onSelectTab={(tab) => setCurrentTab(tab)}
-        student={student}
-        roles={roles}
-        openActionCount={openActionCount}
-        isSwitchingGoal={isSwitchingGoal}
-        onSwitchGoal={handleSwitchGoal}
-        onResetDemo={async () => setConfirmResetOpen(true)}
-        isResetting={isResetting}
-        theme={theme}
-        onToggleTheme={toggleTheme}
-        onGoHome={() => {
-          storage.setViewMode("landing");
-          setViewMode("landing");
-        }}
-      >
-        {loading && !dashboardData ? (
-          <div className="h-72 flex flex-col items-center justify-center text-slate-500 text-xs">
-            <div className="w-8 h-8 border-2 border-teal-500 border-t-transparent rounded-full animate-spin mb-3" />
-            Loading your competency profile...
-          </div>
-        ) : (
-          <>
-            {currentTab === "dashboard" && dashboardData && (
-              <DashboardPage
-                data={dashboardData}
-                projects={projects}
-                sessions={sessions}
-                onNavigate={(tab) => setCurrentTab(tab)}
-                onToggleAction={handleToggleAction}
-              />
-            )}
+      {viewMode === "landing" ? (
+        <LandingPage
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          onStartOnboarding={handleStartOnboarding}
+          onOpenAuth={handleOpenAuth}
+        />
+      ) : viewMode === "onboarding" ? (
+        <OnboardingFlow
+          roles={roles}
+          skills={skills}
+          onComplete={handleCompleteOnboarding}
+          onBackToLanding={() => {
+            storage.setViewMode("landing");
+            setViewMode("landing");
+          }}
+        />
+      ) : (
+        <AppShell
+          currentTab={currentTab}
+          onSelectTab={(tab) => setCurrentTab(tab)}
+          student={student}
+          roles={roles}
+          openActionCount={openActionCount}
+          isSwitchingGoal={isSwitchingGoal}
+          onSwitchGoal={handleSwitchGoal}
+          onOpenAuth={handleOpenAuth}
+          onSignOut={handleSignOut}
+          authUserEmail={authUid ? student?.email || authUid : null}
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          onGoHome={() => {
+            storage.setViewMode("landing");
+            setViewMode("landing");
+          }}
+        >
+          {loading && !dashboardData ? (
+            <div className="h-72 flex flex-col items-center justify-center text-slate-500 text-xs">
+              <div className="w-8 h-8 border-2 border-teal-500 border-t-transparent rounded-full animate-spin mb-3" />
+              Loading your competency profile...
+            </div>
+          ) : (
+            <>
+              {currentTab === "dashboard" && dashboardData && (
+                <DashboardPage
+                  data={dashboardData}
+                  projects={projects}
+                  sessions={sessions}
+                  onNavigate={(tab) => setCurrentTab(tab)}
+                  onToggleAction={handleToggleAction}
+                />
+              )}
 
-            {currentTab === "profile" && student && (
-              <ProfilePage
-                student={student}
-                roles={roles}
-                onStudentUpdated={loadAll}
-                onNavigate={(tab) => setCurrentTab(tab)}
-              />
-            )}
+              {currentTab === "profile" && student && (
+                <ProfilePage
+                  student={student}
+                  roles={roles}
+                  onStudentUpdated={loadAll}
+                  onNavigate={(tab) => setCurrentTab(tab)}
+                />
+              )}
 
-            {currentTab === "assessments" && (
-              <AssessmentsPage onDataChanged={loadAll} onNotify={showToast} />
-            )}
+              {currentTab === "assessments" && (
+                <AssessmentsPage onDataChanged={loadAll} onNotify={showToast} />
+              )}
 
-            {currentTab === "skills" && (
-              <SkillsPage onDataChanged={loadAll} onNotify={showToast} />
-            )}
+              {currentTab === "skills" && (
+                <SkillsPage onDataChanged={loadAll} onNotify={showToast} />
+              )}
 
-            {currentTab === "projects" && (
-              <ProjectsPage onDataChanged={loadAll} onNotify={showToast} />
-            )}
+              {currentTab === "projects" && (
+                <ProjectsPage onDataChanged={loadAll} onNotify={showToast} />
+              )}
 
-            {currentTab === "interviews" && (
-              <InterviewPracticePage
-                activeRoleId={student?.target_role_id}
-                activeRoleTitle={dashboardData?.target_role?.title}
-                roles={roles}
-                onDataChanged={loadAll}
-                onNotify={showToast}
-              />
-            )}
+              {currentTab === "interviews" && (
+                <InterviewPracticePage
+                  activeRoleId={student?.target_role_id}
+                  activeRoleTitle={dashboardData?.target_role?.title}
+                  roles={roles}
+                  onDataChanged={loadAll}
+                  onNotify={showToast}
+                />
+              )}
 
-            {currentTab === "actions" && (
-              <ActionPlanPage
-                targetRoleId={student?.target_role_id}
-                targetRoleTitle={dashboardData?.target_role?.title}
-                onDataChanged={loadAll}
-                onNotify={showToast}
-              />
-            )}
+              {currentTab === "actions" && (
+                <ActionPlanPage
+                  targetRoleId={student?.target_role_id}
+                  targetRoleTitle={dashboardData?.target_role?.title}
+                  onDataChanged={loadAll}
+                  onNotify={showToast}
+                />
+              )}
 
-            {currentTab === "match" && (
-              <ResumeMatchPage
-                activeRole={dashboardData?.target_role}
-                onNotify={showToast}
-              />
-            )}
-          </>
-        )}
-      </AppShell>
+              {currentTab === "match" && (
+                <ResumeMatchPage
+                  activeRole={dashboardData?.target_role}
+                  onNotify={showToast}
+                />
+              )}
+            </>
+          )}
+        </AppShell>
+      )}
+
+      <AuthModal
+        isOpen={authModalOpen}
+        initialMode={authModalMode}
+        onClose={() => setAuthModalOpen(false)}
+        onAuthenticated={handleAuthenticated}
+      />
 
       {toast && (
         <div
@@ -309,16 +322,6 @@ export const App: React.FC = () => {
           <span>{toast.msg}</span>
         </div>
       )}
-
-      <ConfirmModal
-        isOpen={confirmResetOpen}
-        title="Load Maya Lin Demo Data"
-        message="This restores the clearly-labelled Demo dataset (Maya Lin). Any custom edits in browser storage will be replaced."
-        confirmLabel="Load Demo Data"
-        variant="primary"
-        onConfirm={handleResetDemoConfirm}
-        onCancel={() => setConfirmResetOpen(false)}
-      />
     </>
   );
 };

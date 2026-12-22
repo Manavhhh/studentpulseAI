@@ -38,8 +38,9 @@ interface AppShellProps {
   openActionCount: number;
   isSwitchingGoal: boolean;
   onSwitchGoal: (roleId: string) => Promise<void>;
-  onResetDemo: () => Promise<void>;
-  isResetting: boolean;
+  onOpenAuth: (mode: "signin" | "signup") => void;
+  onSignOut: () => Promise<void>;
+  authUserEmail?: string | null;
   theme: ThemeMode;
   onToggleTheme: () => void;
   onGoHome: () => void;
@@ -65,8 +66,9 @@ export const AppShell: React.FC<AppShellProps> = ({
   openActionCount,
   isSwitchingGoal,
   onSwitchGoal,
-  onResetDemo,
-  isResetting,
+  onOpenAuth,
+  onSignOut,
+  authUserEmail,
   theme,
   onToggleTheme,
   onGoHome,
@@ -214,15 +216,21 @@ export const AppShell: React.FC<AppShellProps> = ({
             <Home className="w-3 h-3" />
             Home
           </button>
-          <button
-            onClick={onResetDemo}
-            disabled={isResetting}
-            className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white px-2 py-1 rounded hover:bg-slate-100 dark:hover:bg-navy-800 transition-colors disabled:opacity-50"
-            title="Load Maya Lin Demo Data"
-          >
-            <RotateCcw className={`w-3 h-3 ${isResetting ? "animate-spin" : ""}`} />
-            {isResetting ? "Resetting" : "Load Demo"}
-          </button>
+          {authUserEmail ? (
+            <button
+              onClick={onSignOut}
+              className="inline-flex items-center gap-1 text-[11px] font-medium text-rose-500 hover:text-rose-400 px-2 py-1 rounded hover:bg-slate-100 dark:hover:bg-navy-800 transition-colors"
+            >
+              Sign Out
+            </button>
+          ) : (
+            <button
+              onClick={() => onOpenAuth("signin")}
+              className="inline-flex items-center gap-1 text-[11px] font-medium text-teal-600 dark:text-teal-400 px-2 py-1 rounded hover:bg-slate-100 dark:hover:bg-navy-800 transition-colors"
+            >
+              Sign In / Sign Up
+            </button>
+          )}
         </div>
       </div>
     </div>
