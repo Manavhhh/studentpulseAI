@@ -107,6 +107,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
   const socialButtons: Array<{ id: SocialProviderId; label: string }> = [
     { id: "google", label: "Continue with Google" },
+    { id: "apple", label: "Continue with Apple" },
     { id: "microsoft", label: "Continue with Microsoft" },
     { id: "yahoo", label: "Continue with Yahoo" },
     { id: "facebook", label: "Continue with Facebook" },

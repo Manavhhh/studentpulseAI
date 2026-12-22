@@ -30,7 +30,7 @@ export interface FirebaseWebConfig {
   appId: string;
 }
 
-export type SocialProviderId = "google" | "yahoo" | "microsoft" | "facebook" | "github";
+export type SocialProviderId = "google" | "apple" | "yahoo" | "microsoft" | "facebook" | "github";
 
 const CONFIG_KEY = "studentpulse_firebase_config_v1";
 
@@ -139,6 +139,9 @@ export async function firebaseSocialSignIn(
   switch (providerId) {
     case "google":
       provider = new GoogleAuthProvider();
+      break;
+    case "apple":
+      provider = new OAuthProvider("apple.com");
       break;
     case "facebook":
       provider = new FacebookAuthProvider();
