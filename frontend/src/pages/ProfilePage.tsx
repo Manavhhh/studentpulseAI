@@ -7,9 +7,11 @@ import {
   Edit3,
   Trash2,
   X,
+  Sparkles,
 } from "lucide-react";
 import { Student, Role, RoleRequirement, SkillItem } from "../types";
 import { api } from "../services/api";
+import { suggestRoleSkillsWithAI } from "../services/aiClient";
 
 interface ProfilePageProps {
   student: Student;
@@ -54,6 +56,8 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
     "skill-api-dev",
     "skill-communication",
   ]);
+  const [suggestedCustomReqs, setSuggestedCustomReqs] = useState<RoleRequirement[]>([]);
+  const [isSuggestingRole, setIsSuggestingRole] = useState(false);
 
   useEffect(() => {
     setFormData({
@@ -165,6 +169,18 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
     ]);
   };
 
+  const handleSuggestCustomRole = async () => {
+    if (!newRoleTitle.trim()) return;
+    setIsSuggestingRole(true);
+    try {
+      const reqs = await suggestRoleSkillsWithAI(newRoleTitle, newRoleDesc, skills);
+      setSuggestedCustomReqs(reqs);
+      setNewRoleSkillIds(reqs.map((r) => r.skill_id));
+    } finally {
+      setIsSuggestingRole(false);
+    }
+  };
+
   const handleCreateRole = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newRoleTitle.trim()) return;
@@ -176,22 +192,29 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/(^-|-$)/g, "")}-${Date.now().toString().slice(-4)}`;
 
+      const finalReqs =
+        suggestedCustomReqs.length > 0
+          ? suggestedCustomReqs.filter((r) => newRoleSkillIds.includes(r.skill_id))
+          : newRoleSkillIds.map((sid) => ({
+              skill_id: sid,
+              importance: "High" as const,
+              weight: 0.9,
+              target_score: 80.0,
+            }));
+
       await api.createRole({
         id: roleId,
         title: newRoleTitle.trim(),
         department: newRoleDepartment.trim() || "Custom",
         description: newRoleDesc.trim(),
-        requirements: newRoleSkillIds.map((sid) => ({
-          skill_id: sid,
-          importance: "High",
-          weight: 0.9,
-          target_score: 80.0,
-        })),
+        is_demo: false,
+        requirements: finalReqs,
       });
       await api.updateStudent({ target_role_id: roleId });
       setShowAddRoleModal(false);
       setNewRoleTitle("");
       setNewRoleDesc("");
+      setSuggestedCustomReqs([]);
       await onStudentUpdated(`Created and activated "${newRoleTitle}".`);
     } catch (err: any) {
       setErrorMessage(err.message || "Failed to create custom role.");
@@ -615,9 +638,20 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               </div>
 
               <div>
-                <label className="block font-medium text-zinc-300 mb-1.5">
-                  Required Skills ({newRoleSkillIds.length} selected)
-                </label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block font-medium text-zinc-300">
+                    Required Skills ({newRoleSkillIds.length} selected) — Confirm below
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handleSuggestCustomRole}
+                    disabled={isSuggestingRole || !newRoleTitle.trim()}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-teal-400 hover:text-teal-300 disabled:opacity-50"
+                  >
+                    <Sparkles className="w-3 h-3" />
+                    {isSuggestingRole ? "Suggesting..." : "AI Suggest Skills & Targets"}
+                  </button>
+                </div>
                 <div className="max-h-40 overflow-y-auto border border-zinc-800 rounded-lg p-2 space-y-1 bg-zinc-900/50">
                   {skills.map((s) => (
                     <label

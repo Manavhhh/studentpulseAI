@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { AppShell, TabKey } from "./components/AppShell";
+import { LandingPage } from "./components/LandingPage";
+import { OnboardingFlow } from "./components/OnboardingFlow";
 import { DashboardPage } from "./pages/DashboardPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { AssessmentsPage } from "./pages/AssessmentsPage";
@@ -7,21 +9,53 @@ import { SkillsPage } from "./pages/SkillsPage";
 import { ProjectsPage } from "./pages/ProjectsPage";
 import { InterviewPracticePage } from "./pages/InterviewPracticePage";
 import { ActionPlanPage } from "./pages/ActionPlanPage";
+import { ResumeMatchPage } from "./pages/ResumeMatchPage";
 import { ConfirmModal } from "./components/ConfirmModal";
-import { DashboardData, Role, Student } from "./types";
+import {
+  AppViewMode,
+  DashboardData,
+  InterviewSession,
+  Project,
+  Role,
+  SkillItem,
+  Student,
+  ThemeMode,
+} from "./types";
 import { api } from "./services/api";
+import { storage } from "./services/storage";
 
 export const App: React.FC = () => {
+  const [theme, setTheme] = useState<ThemeMode>(() => storage.getTheme());
+  const [viewMode, setViewMode] = useState<AppViewMode>(() => storage.getViewMode());
   const [currentTab, setCurrentTab] = useState<TabKey>("dashboard");
+
   const [dashboardData, setDashboardData] = useState<DashboardData | null>(null);
   const [student, setStudent] = useState<Student | null>(null);
   const [roles, setRoles] = useState<Role[]>([]);
+  const [skills, setSkills] = useState<SkillItem[]>([]);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [sessions, setSessions] = useState<InterviewSession[]>([]);
   const [openActionCount, setOpenActionCount] = useState<number>(0);
+
   const [loading, setLoading] = useState<boolean>(true);
   const [isSwitchingGoal, setIsSwitchingGoal] = useState<boolean>(false);
   const [isResetting, setIsResetting] = useState<boolean>(false);
   const [confirmResetOpen, setConfirmResetOpen] = useState<boolean>(false);
   const [toast, setToast] = useState<{ msg: string; isError?: boolean } | null>(null);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === "dark") {
+      root.classList.add("dark");
+    } else {
+      root.classList.remove("dark");
+    }
+    storage.setTheme(theme);
+  }, [theme]);
+
+  const toggleTheme = useCallback(() => {
+    setTheme((prev) => (prev === "dark" ? "light" : "dark"));
+  }, []);
 
   const showToast = useCallback((msg: string, isError = false) => {
     setToast({ msg, isError });
@@ -30,32 +64,80 @@ export const App: React.FC = () => {
     }, 3500);
   }, []);
 
-  const loadAll = useCallback(async (toastMsg?: string) => {
-    try {
-      const [dash, stu, roleList, actionList] = await Promise.all([
-        api.getDashboard(),
-        api.getStudent(),
-        api.getRoles(),
-        api.getActions(),
-      ]);
-      setDashboardData(dash);
-      setStudent(stu);
-      setRoles(roleList);
-      setOpenActionCount(actionList.filter((a) => a.status !== "Completed").length);
-      if (toastMsg) {
-        showToast(toastMsg);
+  const loadAll = useCallback(
+    async (toastMsg?: string) => {
+      try {
+        const [dash, stu, roleList, skillList, projList, sessList, actionList] =
+          await Promise.all([
+            api.getDashboard(),
+            api.getStudent(),
+            api.getRoles(),
+            api.getSkills(),
+            api.getProjects(),
+            api.getInterviewSessions(),
+            api.getActions(),
+          ]);
+        setDashboardData(dash);
+        setStudent(stu);
+        setRoles(roleList);
+        setSkills(skillList);
+        setProjects(projList);
+        setSessions(sessList);
+        setOpenActionCount(actionList.filter((a) => a.status !== "Completed").length);
+        if (toastMsg) {
+          showToast(toastMsg);
+        }
+      } catch (err: any) {
+        console.error("Failed to load StudentPulse data:", err);
+        showToast("Unable to refresh data. Please retry.", true);
+      } finally {
+        setLoading(false);
       }
-    } catch (err: any) {
-      console.error("Failed to load StudentPulse data:", err);
-      showToast("Unable to refresh data. Please retry.", true);
-    } finally {
-      setLoading(false);
-    }
-  }, [showToast]);
+    },
+    [showToast]
+  );
 
   useEffect(() => {
     loadAll();
   }, [loadAll]);
+
+  const handleExploreDemo = async () => {
+    storage.resetDemo();
+    storage.setViewMode("app");
+    setViewMode("app");
+    setCurrentTab("dashboard");
+    await loadAll("Loaded Maya Lin Demo profile.");
+  };
+
+  const handleStartOnboarding = () => {
+    storage.setViewMode("onboarding");
+    setViewMode("onboarding");
+  };
+
+  const handleCompleteOnboarding = async (params: {
+    name: string;
+    roleId: string;
+    customRole?: Omit<Role, "is_custom">;
+    resumeText: string;
+    startInterviewImmediately: boolean;
+  }) => {
+    storage.startFreshProfile(params.name, params.roleId);
+    if (params.customRole) {
+      await api.createRole(params.customRole);
+      await api.updateStudent({ target_role_id: params.customRole.id });
+    }
+    if (params.resumeText.trim()) {
+      storage.saveResume(params.resumeText, storage.getSkills());
+    }
+    storage.completeOnboarding();
+    setViewMode("app");
+    setCurrentTab(params.startInterviewImmediately ? "interviews" : "dashboard");
+    await loadAll(
+      params.startInterviewImmediately
+        ? "Onboarding complete! Start your first interview."
+        : "Welcome to StudentPulse!"
+    );
+  };
 
   const handleSwitchGoal = async (roleId: string) => {
     if (!roleId || roleId === student?.target_role_id) return;
@@ -64,10 +146,10 @@ export const App: React.FC = () => {
       const targetRole = roles.find((r) => r.id === roleId);
       await api.updateStudent({ target_role_id: roleId });
       await loadAll(
-        `Switched career goal to "${targetRole?.title || roleId}" — Action Plan updated.`
+        `Switched role to "${targetRole?.title || roleId}" — readiness and plan updated.`
       );
     } catch (err: any) {
-      showToast(err.message || "Failed to switch career goal.", true);
+      showToast(err.message || "Failed to switch role.", true);
     } finally {
       setIsSwitchingGoal(false);
     }
@@ -98,6 +180,31 @@ export const App: React.FC = () => {
     }
   };
 
+  if (viewMode === "landing") {
+    return (
+      <LandingPage
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        onStartOnboarding={handleStartOnboarding}
+        onExploreDemo={handleExploreDemo}
+      />
+    );
+  }
+
+  if (viewMode === "onboarding") {
+    return (
+      <OnboardingFlow
+        roles={roles}
+        skills={skills}
+        onComplete={handleCompleteOnboarding}
+        onBackToLanding={() => {
+          storage.setViewMode("landing");
+          setViewMode("landing");
+        }}
+      />
+    );
+  }
+
   return (
     <>
       <AppShell
@@ -110,9 +217,15 @@ export const App: React.FC = () => {
         onSwitchGoal={handleSwitchGoal}
         onResetDemo={async () => setConfirmResetOpen(true)}
         isResetting={isResetting}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        onGoHome={() => {
+          storage.setViewMode("landing");
+          setViewMode("landing");
+        }}
       >
         {loading && !dashboardData ? (
-          <div className="h-72 flex flex-col items-center justify-center text-zinc-500 text-xs">
+          <div className="h-72 flex flex-col items-center justify-center text-slate-500 text-xs">
             <div className="w-8 h-8 border-2 border-teal-500 border-t-transparent rounded-full animate-spin mb-3" />
             Loading your competency profile...
           </div>
@@ -121,6 +234,8 @@ export const App: React.FC = () => {
             {currentTab === "dashboard" && dashboardData && (
               <DashboardPage
                 data={dashboardData}
+                projects={projects}
+                sessions={sessions}
                 onNavigate={(tab) => setCurrentTab(tab)}
                 onToggleAction={handleToggleAction}
               />
@@ -149,7 +264,9 @@ export const App: React.FC = () => {
 
             {currentTab === "interviews" && (
               <InterviewPracticePage
+                activeRoleId={student?.target_role_id}
                 activeRoleTitle={dashboardData?.target_role?.title}
+                roles={roles}
                 onDataChanged={loadAll}
                 onNotify={showToast}
               />
@@ -163,19 +280,25 @@ export const App: React.FC = () => {
                 onNotify={showToast}
               />
             )}
+
+            {currentTab === "match" && (
+              <ResumeMatchPage
+                activeRole={dashboardData?.target_role}
+                onNotify={showToast}
+              />
+            )}
           </>
         )}
       </AppShell>
 
-      {/* Non-blocking Toast Notification */}
       {toast && (
         <div
           role="status"
           aria-live="polite"
-          className={`fixed bottom-5 right-5 z-50 text-zinc-100 text-xs font-medium px-4 py-3 rounded-xl shadow-2xl border flex items-center gap-2.5 max-w-sm ${
+          className={`fixed bottom-5 right-5 z-50 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-2xl border flex items-center gap-2.5 max-w-sm ${
             toast.isError
               ? "bg-rose-950 border-rose-700"
-              : "bg-zinc-900 border-zinc-700"
+              : "bg-navy-900 border-navy-700"
           }`}
         >
           <span
@@ -187,12 +310,11 @@ export const App: React.FC = () => {
         </div>
       )}
 
-      {/* Demo Reset Confirmation */}
       <ConfirmModal
         isOpen={confirmResetOpen}
-        title="Reset Synthetic Demo Data"
-        message="This restores Maya Lin's default assessments, projects, career goal, and action plan. Any edits you made will be cleared."
-        confirmLabel="Restore Defaults"
+        title="Load Maya Lin Demo Data"
+        message="This restores the clearly-labelled Demo dataset (Maya Lin). Any custom edits in browser storage will be replaced."
+        confirmLabel="Load Demo Data"
         variant="primary"
         onConfirm={handleResetDemoConfirm}
         onCancel={() => setConfirmResetOpen(false)}

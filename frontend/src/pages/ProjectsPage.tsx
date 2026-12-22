@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from "react";
-import { FolderGit2, Plus, Edit2, Trash2, Code2, ExternalLink, AlertCircle, X } from "lucide-react";
+import { FolderGit2, Plus, Edit2, Trash2, Code2, ExternalLink, AlertCircle, X, Github } from "lucide-react";
 import { Project, SkillItem } from "../types";
 import { api } from "../services/api";
+import { fetchPublicGitHubRepo } from "../services/extras";
 import { EmptyState } from "../components/EmptyState";
 import { ConfirmModal } from "../components/ConfirmModal";
 
@@ -30,6 +31,9 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ onDataChanged, onNot
   const [demonstratedLevel, setDemonstratedLevel] = useState<number>(85);
   const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
   const [formError, setFormError] = useState<string | null>(null);
+  const [githubUrlInput, setGithubUrlInput] = useState("");
+  const [isImportingGithub, setIsImportingGithub] = useState(false);
+  const [isGithubImport, setIsGithubImport] = useState(false);
 
   useEffect(() => {
     loadData();
@@ -64,8 +68,38 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ onDataChanged, onNot
     setPersonalContribution("");
     setDemonstratedLevel(85);
     setSelectedSkills(skills.length > 0 ? [skills[0].id] : []);
+    setIsGithubImport(false);
     setFormError(null);
     setShowModal(true);
+  };
+
+  const handleImportGithub = async () => {
+    if (!githubUrlInput.trim()) return;
+    setIsImportingGithub(true);
+    try {
+      const imported = await fetchPublicGitHubRepo(githubUrlInput, skills);
+      setEditingProject(null);
+      setTitle(imported.title);
+      setDescription(imported.description);
+      setStartDate(imported.start_date);
+      setEndDate(imported.end_date);
+      setTools(imported.tools);
+      setRoleTitle("Author / Contributor");
+      setRepoUrl(imported.repository_url);
+      setLiveUrl("");
+      setPersonalContribution(imported.personal_contribution);
+      setDemonstratedLevel(80);
+      setSelectedSkills(imported.suggested_skill_ids);
+      setIsGithubImport(true);
+      setFormError(null);
+      setShowModal(true);
+      setGithubUrlInput("");
+      onNotify("Fetched public GitHub repo! Review details and save.");
+    } catch (err: any) {
+      onNotify(err.message || "GitHub import failed.", true);
+    } finally {
+      setIsImportingGithub(false);
+    }
   };
 
   const openEditModal = (p: Project) => {
@@ -120,6 +154,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ onDataChanged, onNot
           personal_contribution: personalContribution,
           demonstrated_level: demonstratedLevel,
           skill_ids: selectedSkills,
+          is_github_import: isGithubImport,
         });
       }
       setShowModal(false);
@@ -151,17 +186,37 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ onDataChanged, onNot
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <p className="text-sm text-zinc-400">
-          {projects.length} documented project{projects.length === 1 ? "" : "s"} • Weighted at 30% based on personal contribution
+          {projects.length} documented project{projects.length === 1 ? "" : "s"} • Weighted at 30%
         </p>
-        <button
-          onClick={openCreateModal}
-          className="px-3.5 py-2 bg-teal-600 hover:bg-teal-500 text-white text-xs font-semibold rounded-lg transition-colors inline-flex items-center gap-1.5 self-start sm:self-auto"
-        >
-          <Plus className="w-4 h-4" />
-          Add Project
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1.5">
+            <input
+              type="url"
+              value={githubUrlInput}
+              onChange={(e) => setGithubUrlInput(e.target.value)}
+              placeholder="https://github.com/owner/repo"
+              className="px-3 py-2 bg-zinc-900 border border-zinc-800 rounded-lg text-xs text-zinc-100 outline-none focus:border-teal-500 w-56 sm:w-64"
+            />
+            <button
+              type="button"
+              onClick={handleImportGithub}
+              disabled={isImportingGithub || !githubUrlInput.trim()}
+              className="px-3 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-100 text-xs font-medium rounded-lg transition-colors inline-flex items-center gap-1.5 disabled:opacity-50"
+            >
+              <Github className="w-3.5 h-3.5 text-teal-400" />
+              {isImportingGithub ? "Importing..." : "Import GitHub"}
+            </button>
+          </div>
+          <button
+            onClick={openCreateModal}
+            className="px-3.5 py-2 bg-teal-600 hover:bg-teal-500 text-white text-xs font-semibold rounded-lg transition-colors inline-flex items-center gap-1.5"
+          >
+            <Plus className="w-4 h-4" />
+            Add Project
+          </button>
+        </div>
       </div>
 
       {loading ? (

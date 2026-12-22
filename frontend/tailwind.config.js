@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: "class",
   content: [
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
@@ -7,17 +8,12 @@ export default {
   theme: {
     extend: {
       colors: {
-        obsidian: {
-          bg: "#09090B",
-          sidebar: "#0C0C0E",
-          card: "#121215",
-          elevated: "#18181C",
-          border: "#27272A",
-          borderHover: "#3F3F46",
-          text: "#FAFAFA",
-          muted: "#A1A1AA",
-          subtle: "#71717A",
-        }
+        navy: {
+          950: "#070D19",
+          900: "#0B1324",
+          800: "#111C33",
+          700: "#1A2947",
+        },
       },
       fontFamily: {
         sans: [
@@ -26,20 +22,20 @@ export default {
           "BlinkMacSystemFont",
           "Segoe UI",
           "Roboto",
-          "sans-serif"
+          "sans-serif",
         ],
         mono: [
           "JetBrains Mono",
           "ui-monospace",
           "SFMono-Regular",
-          "monospace"
-        ]
+          "monospace",
+        ],
       },
       boxShadow: {
-        card: "0 1px 2px 0 rgba(0, 0, 0, 0.45)",
-        modal: "0 24px 48px -12px rgba(0, 0, 0, 0.75)",
-      }
+        card: "0 1px 3px 0 rgba(15, 23, 42, 0.08)",
+        modal: "0 24px 48px -12px rgba(2, 6, 23, 0.45)",
+      },
     },
   },
   plugins: [],
-}
+};

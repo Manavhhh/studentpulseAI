@@ -18,23 +18,23 @@ export const EvidenceBar: React.FC<EvidenceBarProps> = ({
   return (
     <div className="w-full">
       {label && (
-        <div className="flex justify-between items-center text-xs font-medium text-zinc-300 mb-1.5">
+        <div className="flex justify-between items-center text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
           <span>{label}</span>
           {showNumbers && (
             <span>
               {isUnmeasured ? (
-                <span className="text-zinc-500">No score</span>
+                <span className="text-slate-400">No score</span>
               ) : (
-                <span className="font-semibold text-zinc-100 tabular-nums">{score}%</span>
+                <span className="font-semibold text-slate-900 dark:text-slate-100 tabular-nums">{score}%</span>
               )}
-              {target && <span className="text-zinc-500"> / {target}%</span>}
+              {target && <span className="text-slate-400"> / {target}%</span>}
             </span>
           )}
         </div>
       )}
 
       <div
-        className="relative w-full h-2 bg-zinc-800 rounded-full overflow-hidden"
+        className="relative w-full h-2 bg-slate-200 dark:bg-navy-800 rounded-full overflow-hidden"
         role="progressbar"
         aria-valuenow={isUnmeasured ? 0 : score}
         aria-valuemin={0}
@@ -42,7 +42,7 @@ export const EvidenceBar: React.FC<EvidenceBarProps> = ({
         aria-label={label || "Skill Score"}
       >
         {isUnmeasured ? (
-          <div className="w-full h-full bg-zinc-800/80" />
+          <div className="w-full h-full bg-slate-200 dark:bg-navy-800/80" />
         ) : (
           <div
             className={`h-full rounded-full transition-all duration-300 ${
@@ -58,7 +58,7 @@ export const EvidenceBar: React.FC<EvidenceBarProps> = ({
 
         {target && (
           <div
-            className="absolute top-0 bottom-0 w-0.5 bg-zinc-300/80 z-10"
+            className="absolute top-0 bottom-0 w-0.5 bg-slate-500 dark:bg-slate-300/80 z-10"
             style={{ left: `${target}%` }}
             title={`Target: ${target}%`}
           />

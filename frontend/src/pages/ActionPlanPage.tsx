@@ -10,9 +10,11 @@ import {
   X,
   ChevronDown,
   ChevronUp,
+  Calendar,
 } from "lucide-react";
-import { ActionItem, SkillItem } from "../types";
+import { ActionItem, DashboardData, SkillItem, WeeklyPlanDay } from "../types";
 import { api } from "../services/api";
+import { buildAdaptiveWeeklyPlan } from "../services/extras";
 import { EmptyState } from "../components/EmptyState";
 import { ConfirmModal } from "../components/ConfirmModal";
 
@@ -36,6 +38,8 @@ export const ActionPlanPage: React.FC<ActionPlanPageProps> = ({
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
+  const [viewTab, setViewTab] = useState<"tasks" | "weekly">("tasks");
+  const [weeklyPlan, setWeeklyPlan] = useState<WeeklyPlanDay[]>([]);
 
   // Add Modal
   const [showAddModal, setShowAddModal] = useState(false);
@@ -54,12 +58,14 @@ export const ActionPlanPage: React.FC<ActionPlanPageProps> = ({
   const loadActions = async () => {
     try {
       setLoading(true);
-      const [actionList, skillList] = await Promise.all([
+      const [actionList, skillList, dash] = await Promise.all([
         api.getActions(),
         api.getSkills(),
+        api.getDashboard(),
       ]);
       setActions(actionList);
       setSkills(skillList);
+      setWeeklyPlan(buildAdaptiveWeeklyPlan(dash));
     } catch (err) {
       console.error(err);
     } finally {
@@ -180,25 +186,91 @@ export const ActionPlanPage: React.FC<ActionPlanPageProps> = ({
         </div>
       </div>
 
-      {/* Filter Pills */}
-      <div className="inline-flex bg-[#121215] p-1 rounded-lg border border-zinc-800 text-xs">
-        {["All", "Not Started", "In Progress", "Completed"].map((s) => (
+      {/* View Switcher + Filter Pills */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex bg-[#121215] p-1 rounded-lg border border-zinc-800 text-xs">
           <button
-            key={s}
-            onClick={() => setStatusFilter(s)}
+            onClick={() => setViewTab("tasks")}
             className={`px-3 py-1.5 rounded-md font-medium transition-colors ${
-              statusFilter === s
-                ? "bg-zinc-800 text-zinc-100"
-                : "text-zinc-400 hover:text-zinc-200"
+              viewTab === "tasks" ? "bg-zinc-800 text-zinc-100" : "text-zinc-400 hover:text-zinc-200"
             }`}
           >
-            {s}
+            Action Queue ({actions.length})
           </button>
-        ))}
+          <button
+            onClick={() => setViewTab("weekly")}
+            className={`px-3 py-1.5 rounded-md font-medium transition-colors inline-flex items-center gap-1.5 ${
+              viewTab === "weekly" ? "bg-zinc-800 text-zinc-100" : "text-zinc-400 hover:text-zinc-200"
+            }`}
+          >
+            <Calendar className="w-3.5 h-3.5 text-teal-400" />
+            Adaptive Weekly Plan
+          </button>
+        </div>
+
+        {viewTab === "tasks" && (
+          <div className="inline-flex bg-[#121215] p-1 rounded-lg border border-zinc-800 text-xs">
+            {["All", "Not Started", "In Progress", "Completed"].map((s) => (
+              <button
+                key={s}
+                onClick={() => setStatusFilter(s)}
+                className={`px-3 py-1.5 rounded-md font-medium transition-colors ${
+                  statusFilter === s
+                    ? "bg-zinc-800 text-zinc-100"
+                    : "text-zinc-400 hover:text-zinc-200"
+                }`}
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
-      {/* Clean Task List */}
-      {loading ? (
+      {viewTab === "weekly" ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {weeklyPlan.map((dayPlan, idx) => (
+            <div
+              key={dayPlan.day}
+              className="bg-[#121215] border border-zinc-800/90 rounded-xl p-5 space-y-2.5"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-teal-400 uppercase tracking-wider">
+                  {dayPlan.day}
+                </span>
+                <span className="text-[11px] px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-300">
+                  {dayPlan.activity_type} • {dayPlan.duration_mins}m
+                </span>
+              </div>
+              <div className="text-sm font-semibold text-zinc-100">{dayPlan.focus_skill}</div>
+              <p className="text-xs text-zinc-400 leading-relaxed">{dayPlan.task}</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setWeeklyPlan((prev) =>
+                    prev.map((d, i) => (i === idx ? { ...d, completed: !d.completed } : d))
+                  );
+                }}
+                className={`text-xs font-medium inline-flex items-center gap-1.5 pt-1 ${
+                  dayPlan.completed ? "text-teal-400" : "text-zinc-400 hover:text-zinc-200"
+                }`}
+              >
+                {dayPlan.completed ? (
+                  <>
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    Done for {dayPlan.day}
+                  </>
+                ) : (
+                  <>
+                    <Circle className="w-3.5 h-3.5" />
+                    Mark day complete
+                  </>
+                )}
+              </button>
+            </div>
+          ))}
+        </div>
+      ) : loading ? (
         <div className="py-12 text-center text-xs text-zinc-500">Loading action plan...</div>
       ) : filteredActions.length === 0 ? (
         <EmptyState
