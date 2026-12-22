@@ -139,7 +139,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           </div>
           <div className="flex items-baseline gap-2.5">
             <span className="text-3xl font-bold text-slate-900 dark:text-white tracking-tight tabular-nums">
-              {measured_skills_count > 0 ? `${readiness_score}%` : "—"}
+              {measured_skills_count > 0 ? `${readiness_score}%` : "0%"}
             </span>
             <span className="text-xs font-medium text-teal-600 dark:text-teal-400">
               {measured_skills_count} measured

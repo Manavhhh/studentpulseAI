@@ -27,7 +27,7 @@ import {
   recalculateSkillFromEvidence,
 } from "./scoringEngine";
 
-const STORAGE_KEY = "studentpulse_state_v2";
+const STORAGE_KEY = "studentpulse_state_v3";
 const THEME_KEY = "studentpulse_theme_v1";
 const VIEW_MODE_KEY = "studentpulse_view_mode_v1";
 
@@ -529,9 +529,9 @@ export function createBlankStudentState(name = "Student", roleId = "role-swe"): 
 function getState(): AppState {
   const raw = localStorage.getItem(STORAGE_KEY);
   if (!raw) {
-    const demo = createDemoState();
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(demo));
-    return demo;
+    const fresh = createBlankStudentState("Student", "role-swe");
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
+    return fresh;
   }
   return JSON.parse(raw) as AppState;
 }
