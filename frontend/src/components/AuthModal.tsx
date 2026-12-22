@@ -1,12 +1,9 @@
 import React, { useState } from "react";
-import { X, AlertCircle, Settings, CheckCircle2 } from "lucide-react";
+import { X, AlertCircle } from "lucide-react";
 import {
   firebaseSignIn,
   firebaseSignUp,
   firebaseSocialSignIn,
-  getStoredFirebaseConfig,
-  isFirebaseConfigured,
-  saveFirebaseConfig,
   SocialProviderId,
 } from "../services/firebaseClient";
 
@@ -38,38 +35,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  // Firebase config panel
-  const existingCfg = getStoredFirebaseConfig();
-  const [showConfig, setShowConfig] = useState(!isFirebaseConfigured());
-  const [apiKey, setApiKey] = useState(existingCfg?.apiKey || "");
-  const [authDomain, setAuthDomain] = useState(existingCfg?.authDomain || "");
-  const [projectId, setProjectId] = useState(existingCfg?.projectId || "");
-  const [appId, setAppId] = useState(existingCfg?.appId || "");
-  const [configSavedMsg, setConfigSavedMsg] = useState<string | null>(null);
-
   React.useEffect(() => {
     setMode(initialMode);
     setError(null);
   }, [initialMode, isOpen]);
 
   if (!isOpen) return null;
-
-  const handleSaveConfig = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!apiKey.trim() || !authDomain.trim() || !projectId.trim() || !appId.trim()) {
-      setError("Please fill all 4 required Firebase config fields.");
-      return;
-    }
-    saveFirebaseConfig({
-      apiKey: apiKey.trim(),
-      authDomain: authDomain.trim(),
-      projectId: projectId.trim(),
-      appId: appId.trim(),
-    });
-    setError(null);
-    setConfigSavedMsg("Firebase configuration saved to this browser.");
-    setShowConfig(false);
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -151,19 +122,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     >
       <div className="bg-white/95 dark:bg-[#111A2E]/95 backdrop-blur-xl rounded-2xl shadow-modal border border-black/[0.08] dark:border-white/[0.1] max-w-md w-full p-6 max-h-[92vh] overflow-y-auto">
         <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-white/10 mb-4">
-          <div className="flex items-center gap-2">
-            <h2 id="auth-modal-title" className="text-base font-semibold text-slate-900 dark:text-white">
-              {mode === "signin" ? "Sign In" : "Create Account"}
-            </h2>
-            <button
-              type="button"
-              onClick={() => setShowConfig((v) => !v)}
-              className="p-1 rounded-lg text-slate-400 hover:text-teal-500 hover:bg-slate-100 dark:hover:bg-white/5"
-              title="Firebase Setup"
-            >
-              <Settings className="w-4 h-4" />
-            </button>
-          </div>
+          <h2 id="auth-modal-title" className="text-base font-semibold text-slate-900 dark:text-white">
+            {mode === "signin" ? "Sign In" : "Create Account"}
+          </h2>
           <button
             onClick={onClose}
             className="text-slate-400 hover:text-slate-700 dark:hover:text-white"
@@ -204,63 +165,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             Sign Up
           </button>
         </div>
-
-        {configSavedMsg && (
-          <div className="mb-3 p-2.5 rounded-xl bg-teal-500/10 border border-teal-500/25 text-xs text-teal-700 dark:text-teal-300 flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
-            <span>{configSavedMsg}</span>
-          </div>
-        )}
-
-        {showConfig && (
-          <form
-            onSubmit={handleSaveConfig}
-            className="mb-4 p-3.5 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-white/10 space-y-2.5 text-xs"
-          >
-            <div className="font-semibold text-slate-800 dark:text-slate-200">
-              Firebase Setup (Auth + Firestore)
-            </div>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Paste your Firebase Web App config (from Firebase Console → Project Settings). Enable Email/Password & OAuth providers in Firebase Auth.
-            </p>
-            <input
-              type="text"
-              placeholder="apiKey"
-              value={apiKey}
-              onChange={(e) => setApiKey(e.target.value)}
-              className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-navy-900 border border-slate-200 dark:border-white/10 outline-none"
-            />
-            <input
-              type="text"
-              placeholder="authDomain (e.g. your-app.firebaseapp.com)"
-              value={authDomain}
-              onChange={(e) => setAuthDomain(e.target.value)}
-              className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-navy-900 border border-slate-200 dark:border-white/10 outline-none"
-            />
-            <div className="grid grid-cols-2 gap-2">
-              <input
-                type="text"
-                placeholder="projectId"
-                value={projectId}
-                onChange={(e) => setProjectId(e.target.value)}
-                className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-navy-900 border border-slate-200 dark:border-white/10 outline-none"
-              />
-              <input
-                type="text"
-                placeholder="appId"
-                value={appId}
-                onChange={(e) => setAppId(e.target.value)}
-                className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-navy-900 border border-slate-200 dark:border-white/10 outline-none"
-              />
-            </div>
-            <button
-              type="submit"
-              className="w-full py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white font-semibold"
-            >
-              Save Firebase Config
-            </button>
-          </form>
-        )}
 
         {error && (
           <div className="mb-3 p-3 rounded-xl bg-rose-500/10 border border-rose-500/25 text-xs text-rose-600 dark:text-rose-300 flex items-start gap-2">
@@ -350,7 +254,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             className="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-semibold transition-colors disabled:opacity-50"
           >
             {loading
-              ? "Connecting to Firebase..."
+              ? "Signing in..."
               : mode === "signup"
               ? "Create Account"
               : "Sign In"}

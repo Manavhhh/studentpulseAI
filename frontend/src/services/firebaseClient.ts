@@ -76,7 +76,7 @@ function ensureFirebase(): { app: FirebaseApp; auth: Auth; db: Firestore } {
   const cfg = getStoredFirebaseConfig();
   if (!cfg) {
     throw new Error(
-      "Firebase is not configured yet. Open 'Firebase Setup' below and paste your Firebase Web App config."
+      "Firebase environment variables (VITE_FIREBASE_API_KEY, VITE_FIREBASE_AUTH_DOMAIN, VITE_FIREBASE_PROJECT_ID, VITE_FIREBASE_APP_ID) are not set yet."
     );
   }
   const app = getApps().length > 0 ? getApps()[0] : initializeApp(cfg);
