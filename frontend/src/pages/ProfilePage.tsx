@@ -59,6 +59,27 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   const [suggestedCustomReqs, setSuggestedCustomReqs] = useState<RoleRequirement[]>([]);
   const [isSuggestingRole, setIsSuggestingRole] = useState(false);
 
+  // Auto-suggest topics when typing a custom role title in the modal
+  useEffect(() => {
+    if (!showAddRoleModal) return;
+    const trimmed = newRoleTitle.trim();
+    if (trimmed.length < 3) {
+      setSuggestedCustomReqs([]);
+      return;
+    }
+    const timer = setTimeout(async () => {
+      setIsSuggestingRole(true);
+      try {
+        const reqs = await suggestRoleSkillsWithAI(trimmed, newRoleDesc, skills);
+        setSuggestedCustomReqs(reqs);
+        setNewRoleSkillIds(reqs.map((r) => r.skill_id));
+      } finally {
+        setIsSuggestingRole(false);
+      }
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [showAddRoleModal, newRoleTitle, newRoleDesc, skills]);
+
   useEffect(() => {
     setFormData({
       name: student.name,
@@ -260,7 +281,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             className="px-3.5 py-2 bg-teal-600 hover:bg-teal-500 text-white text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 transition-colors"
           >
             <Plus className="w-4 h-4" />
-            New Custom Goal
+            Add Custom Role
           </button>
         )}
       </div>
@@ -736,7 +757,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                   type="submit"
                   className="px-4 py-2 bg-teal-600 hover:bg-teal-500 text-white rounded-xl font-semibold"
                 >
-                  Create & Activate
+                  Create & Start Learning
                 </button>
               </div>
             </form>

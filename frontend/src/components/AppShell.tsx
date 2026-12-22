@@ -283,7 +283,13 @@ export const AppShell: React.FC<AppShellProps> = ({
                     aria-label="Switch active career role"
                     value={student.target_role_id || ""}
                     disabled={isSwitchingGoal}
-                    onChange={(e) => onSwitchGoal(e.target.value)}
+                    onChange={(e) => {
+                      if (e.target.value === "__create_custom__") {
+                        onSelectTab("profile");
+                        return;
+                      }
+                      onSwitchGoal(e.target.value);
+                    }}
                     style={{ WebkitAppearance: "none", appearance: "none" }}
                     className="bg-slate-100 dark:bg-navy-900 hover:bg-slate-200/70 dark:hover:bg-navy-800 border border-slate-300 dark:border-navy-700 text-slate-900 dark:text-slate-100 text-xs font-medium rounded-lg pl-3 pr-8 py-2 cursor-pointer transition-colors focus:border-teal-500 outline-none max-w-[160px] sm:max-w-[240px] truncate disabled:opacity-60"
                   >
@@ -292,6 +298,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                         {r.title}
                       </option>
                     ))}
+                    <option value="__create_custom__">+ Add Custom Role...</option>
                   </select>
                   <ChevronDown className="w-3.5 h-3.5 text-slate-400 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
                 </div>
