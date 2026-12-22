@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { InterviewSession, InterviewQuestion, Role, SkillItem } from "../types";
 import { api } from "../services/api";
+import { getUserAIConfig, setUserAIConfig, UserAIProvider } from "../services/aiClient";
 
 interface InterviewPracticePageProps {
   activeRoleId?: string;
@@ -48,6 +49,10 @@ export const InterviewPracticePage: React.FC<InterviewPracticePageProps> = ({
   // Optional Timer (seconds)
   const [timerEnabled, setTimerEnabled] = useState(true);
   const [secondsLeft, setSecondsLeft] = useState(120);
+
+  // Optional AI Provider Key (stored only in browser sessionStorage)
+  const [aiProvider, setAiProvider] = useState<UserAIProvider>(() => getUserAIConfig().provider);
+  const [aiApiKey, setAiApiKey] = useState<string>(() => getUserAIConfig().apiKey);
 
   // Optional Voice Input (Web Speech API)
   const [isListening, setIsListening] = useState(false);
@@ -357,6 +362,42 @@ export const InterviewPracticePage: React.FC<InterviewPracticePageProps> = ({
                   className="rounded text-teal-600"
                 />
               </label>
+
+              <div className="p-3 rounded-lg bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-navy-800 space-y-2">
+                <label className="block font-medium text-slate-700 dark:text-slate-300">
+                  AI Question & Judging Source
+                </label>
+                <select
+                  value={aiProvider}
+                  onChange={(e) => {
+                    const next = e.target.value as UserAIProvider;
+                    setAiProvider(next);
+                    setUserAIConfig({ provider: next, apiKey: aiApiKey });
+                  }}
+                  className="w-full px-2.5 py-1.5 bg-white dark:bg-navy-900 border border-slate-300 dark:border-navy-700 rounded-lg text-slate-900 dark:text-slate-100 outline-none"
+                >
+                  <option value="netlify">Netlify Function / Randomized Bank</option>
+                  <option value="gemini">Gemini API Key (Session Only)</option>
+                  <option value="openai">ChatGPT / OpenAI Key (Session Only)</option>
+                </select>
+                {(aiProvider === "gemini" || aiProvider === "openai") && (
+                  <input
+                    type="password"
+                    value={aiApiKey}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setAiApiKey(val);
+                      setUserAIConfig({ provider: aiProvider, apiKey: val });
+                    }}
+                    placeholder={
+                      aiProvider === "gemini"
+                        ? "Paste Gemini API key (never saved to code)"
+                        : "Paste OpenAI sk-... key (never saved to code)"
+                    }
+                    className="w-full px-2.5 py-1.5 bg-white dark:bg-navy-900 border border-slate-300 dark:border-navy-700 rounded-lg text-slate-900 dark:text-slate-100 outline-none"
+                  />
+                )}
+              </div>
 
               <button
                 type="button"

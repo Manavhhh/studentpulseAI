@@ -303,7 +303,128 @@ export const FALLBACK_QUESTION_BANK: FallbackQuestionEntry[] = [
     ],
     hint: "Cover contrast, keyboard focus, semantic HTML, and error announcements.",
   },
+  {
+    skill_id: "skill-ui-ux",
+    category: "Project-Based",
+    difficulty: "Medium",
+    concept: "usability-testing-iteration",
+    question: "Describe a design change you made after observing users struggle with a prototype. What did you change and why?",
+    expected_key_points: [
+      "Specific user friction observed",
+      "Hypothesis and concrete UI/flow change",
+      "How you validated the improvement",
+    ],
+    hint: "Focus on observable user behavior rather than personal preference.",
+  },
+  {
+    skill_id: "skill-ds-algo",
+    category: "Project-Based",
+    difficulty: "Medium",
+    concept: "ds-choice-in-project",
+    question: "Tell me about a time you selected a specific data structure in a project to fix a performance bottleneck.",
+    expected_key_points: [
+      "Original bottleneck and complexity",
+      "New data structure chosen and why",
+      "Measured improvement or trade-off",
+    ],
+    hint: "Name the before/after complexity and memory trade-off.",
+  },
+  {
+    skill_id: "skill-databases",
+    category: "Technical",
+    difficulty: "Easy",
+    concept: "sql-joins-vs-subqueries",
+    question: "Explain the difference between INNER JOIN, LEFT JOIN, and a correlated subquery in SQL.",
+    expected_key_points: [
+      "Row matching behavior of INNER vs LEFT JOIN",
+      "When NULLs appear for unmatched right-side rows",
+      "Performance difference vs correlated subqueries",
+    ],
+    hint: "Use a concrete 2-table example like students and submissions.",
+  },
+  {
+    skill_id: "skill-databases",
+    category: "Hard",
+    difficulty: "Hard",
+    concept: "acid-isolation-levels",
+    question: "Explain the difference between Read Committed, Repeatable Read, and Serializable isolation levels. What anomalies does each prevent?",
+    expected_key_points: [
+      "Dirty reads, non-repeatable reads, and phantom reads",
+      "Locking vs MVCC trade-offs",
+      "Real-world scenario where Read Committed is unsafe",
+    ],
+    hint: "Give an example like double-booking or concurrent balance updates.",
+  } as any,
+  {
+    skill_id: "skill-api-dev",
+    category: "Technical",
+    difficulty: "Easy",
+    concept: "http-methods-idempotency",
+    question: "What makes HTTP PUT and DELETE idempotent while POST is not, and why does that matter for retries?",
+    expected_key_points: [
+      "Definition of idempotency across repeated requests",
+      "Safe retry behavior on network timeouts",
+      "Idempotency keys for POST endpoints",
+    ],
+    hint: "Think about what happens if a client retries a timed-out payment or booking request.",
+  },
+  {
+    skill_id: "skill-sys-design",
+    category: "Hard",
+    difficulty: "Hard",
+    concept: "consistent-hashing-rebalance",
+    question: "How does consistent hashing minimize key movement when nodes join or leave a distributed cache?",
+    expected_key_points: [
+      "Hash ring mapping vs modulo hashing",
+      "Virtual nodes for even load distribution",
+      "Only O(K/N) keys remapped on topology change",
+    ],
+    hint: "Compare hash(key) % N against a circular hash ring with virtual nodes.",
+  },
+  {
+    skill_id: "skill-cloud-devops",
+    category: "Project-Based",
+    difficulty: "Medium",
+    concept: "ci-cd-failure-recovery",
+    question: "Walk through how you would structure a CI/CD pipeline so a bad deployment is caught or rolled back automatically.",
+    expected_key_points: [
+      "Automated test and lint gates before build",
+      "Health checks / readiness probes on deploy",
+      "Blue-green or canary rollback strategy",
+    ],
+    hint: "Trace a commit from push to production health check.",
+  },
+  {
+    skill_id: "skill-communication",
+    category: "Behavioural",
+    difficulty: "Easy",
+    concept: "star-explaining-complex-topic",
+    question: "Tell me about a time you had to explain a complex technical concept to a non-technical teammate or stakeholder.",
+    expected_key_points: [
+      "Situation and audience needs",
+      "Analogies or visual framing used",
+      "Resulting decision or alignment",
+    ],
+    hint: "Use STAR and emphasize how you checked for understanding.",
+  },
+  {
+    skill_id: "skill-communication",
+    category: "Behavioural",
+    difficulty: "Hard",
+    concept: "star-missed-deadline-ownership",
+    question: "Describe a time a project fell behind schedule or broke in production. How did you communicate it and recover?",
+    expected_key_points: [
+      "Early transparent communication of risk",
+      "Concrete triage and scope prioritization",
+      "Post-mortem lesson applied afterward",
+    ],
+    hint: "Focus on ownership, communication, and measurable recovery.",
+  },
 ];
+
+function pickRandom<T>(arr: T[]): T {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
 
 export function pickFallbackQuestion(
   slot: QuestionSlot,
@@ -313,24 +434,44 @@ export function pickFallbackQuestion(
   const candidates = FALLBACK_QUESTION_BANK.filter(
     (q) => q.skill_id === slot.skill_id && !allExclude.has(q.concept)
   );
-  const exact = candidates.find(
+
+  const exactPool = candidates.filter(
     (q) => q.category === slot.category && q.difficulty === slot.difficulty
   );
-  if (exact) return exact;
-  if (candidates.length > 0) return candidates[0];
+  if (exactPool.length > 0) return pickRandom(exactPool);
 
-  // Generic template tailored to slot
+  const catPool = candidates.filter((q) => q.category === slot.category);
+  if (catPool.length > 0) return pickRandom(catPool);
+
+  if (candidates.length > 0) return pickRandom(candidates);
+
+  // Randomized template variations when bank concepts are exhausted
+  const promptVariants =
+    slot.category === "Behavioural"
+      ? [
+          `Tell me about a time you applied ${slot.skill_name} under a tight deadline. What did you do and what was the result?`,
+          `Describe a situation where ${slot.skill_name} helped you resolve ambiguity in a team project.`,
+          `Share an example of feedback you received related to ${slot.skill_name} and how you acted on it.`,
+        ]
+      : slot.category === "Project-Based"
+      ? [
+          `In one of your projects, how did you apply ${slot.skill_name}, and what trade-offs did you make?`,
+          `Walk through a real bug or design challenge in ${slot.skill_name} from your own project work.`,
+          `If you rebuilt your last project from scratch, what would you change regarding ${slot.skill_name}?`,
+        ]
+      : [
+          `[${slot.difficulty}] Explain a core principle or common failure mode in ${slot.skill_name} and how you address it.`,
+          `[${slot.difficulty}] How would you benchmark, debug, or verify correctness in ${slot.skill_name}?`,
+          `[${slot.difficulty}] Compare two competing approaches in ${slot.skill_name} and when each is preferred.`,
+        ];
+
+  const chosen = pickRandom(promptVariants);
   return {
     skill_id: slot.skill_id,
     category: slot.category,
     difficulty: slot.difficulty,
-    concept: `${slot.skill_id}-${slot.category.toLowerCase()}-${slot.difficulty.toLowerCase()}`,
-    question:
-      slot.category === "Behavioural"
-        ? `Tell me about a time you applied ${slot.skill_name} under a tight deadline or ambiguity. What was the outcome?`
-        : slot.category === "Project-Based"
-        ? `In one of your projects, how did you apply ${slot.skill_name}, and what trade-offs did you make?`
-        : `[${slot.difficulty}] Explain a core principle or common failure mode in ${slot.skill_name} and how you address it.`,
+    concept: `${slot.skill_id}-${slot.category.toLowerCase()}-${Date.now().toString().slice(-5)}-${Math.floor(Math.random() * 1000)}`,
+    question: chosen,
     expected_key_points: [
       `Clear explanation of ${slot.skill_name} fundamentals`,
       "Concrete example or trade-off analysis",
