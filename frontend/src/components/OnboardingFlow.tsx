@@ -41,6 +41,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   const [customTitle, setCustomTitle] = useState("");
   const [customDesc, setCustomDesc] = useState("");
   const [suggestedReqs, setSuggestedReqs] = useState<RoleRequirement[]>([]);
+  const [selectedCustomSkillIds, setSelectedCustomSkillIds] = useState<string[]>([]);
   const [isSuggesting, setIsSuggesting] = useState(false);
 
   // Resume state
@@ -53,6 +54,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     try {
       const reqs = await suggestRoleSkillsWithAI(customTitle, customDesc, skills);
       setSuggestedReqs(reqs);
+      setSelectedCustomSkillIds(reqs.map((r) => r.skill_id));
     } finally {
       setIsSuggesting(false);
     }
@@ -66,10 +68,14 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
 
       if (showCustom && customTitle.trim()) {
         roleId = `role-custom-${Date.now()}`;
-        const reqs =
+        const baseReqs =
           suggestedReqs.length > 0
             ? suggestedReqs
             : await suggestRoleSkillsWithAI(customTitle, customDesc, skills);
+        const reqs =
+          selectedCustomSkillIds.length > 0
+            ? baseReqs.filter((r) => selectedCustomSkillIds.includes(r.skill_id))
+            : baseReqs;
         customRole = {
           id: roleId,
           title: customTitle.trim(),
@@ -226,18 +232,36 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                       {isSuggesting ? "Suggesting skills..." : "Suggest Skills & Targets"}
                     </button>
                     {suggestedReqs.length > 0 && (
-                      <div className="space-y-1.5 pt-2">
-                        <div className="font-semibold text-slate-700 dark:text-slate-300">
-                          Suggested benchmarks (confirmable in Profile):
+                      <div className="space-y-2 pt-2">
+                        <div className="font-semibold text-teal-700 dark:text-teal-300">
+                          Suggested Topics (at top — click to select/deselect):
                         </div>
-                        {suggestedReqs.map((req) => (
-                          <div key={req.skill_id} className="flex justify-between text-slate-600 dark:text-slate-400">
-                            <span>{req.skill_name}</span>
-                            <span>
-                              {req.importance} • Target {req.target_score}%
-                            </span>
-                          </div>
-                        ))}
+                        <div className="flex flex-wrap gap-1.5">
+                          {suggestedReqs.map((req) => {
+                            const active = selectedCustomSkillIds.includes(req.skill_id);
+                            return (
+                              <button
+                                key={req.skill_id}
+                                type="button"
+                                onClick={() =>
+                                  setSelectedCustomSkillIds((prev) =>
+                                    prev.includes(req.skill_id)
+                                      ? prev.filter((id) => id !== req.skill_id)
+                                      : [...prev, req.skill_id]
+                                  )
+                                }
+                                className={`px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors ${
+                                  active
+                                    ? "bg-teal-600 border-teal-600 text-white"
+                                    : "bg-white dark:bg-navy-900 border-slate-300 dark:border-navy-700 text-slate-600 dark:text-slate-300"
+                                }`}
+                              >
+                                {active ? "✓ " : "+ "}
+                                {req.skill_name} ({req.target_score}%)
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
                     )}
                   </div>

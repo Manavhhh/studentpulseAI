@@ -101,7 +101,7 @@ export const AppShell: React.FC<AppShellProps> = ({
   };
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-white dark:bg-navy-900 border-r border-slate-200 dark:border-navy-700/80">
+    <div className="flex flex-col h-full bg-white/80 dark:bg-[#0D1322]/85 backdrop-blur-xl border-r border-black/[0.06] dark:border-white/[0.08]">
       {/* Brand */}
       <div className="h-16 px-5 flex items-center justify-between border-b border-slate-200 dark:border-navy-700/80 shrink-0">
         <button
@@ -229,7 +229,7 @@ export const AppShell: React.FC<AppShellProps> = ({
   );
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-navy-950 flex font-sans text-slate-900 dark:text-slate-100 transition-colors">
+    <div className="min-h-screen bg-[#F5F5F7] dark:bg-[#080C16] flex font-sans text-[#1D1D1F] dark:text-[#F5F5F7] transition-colors">
       {/* Desktop Fixed Sidebar */}
       <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen">
         {sidebarContent}
@@ -239,7 +239,7 @@ export const AppShell: React.FC<AppShellProps> = ({
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm"
+            className="fixed inset-0 bg-slate-950/60 backdrop-blur-md"
             onClick={() => setMobileMenuOpen(false)}
           />
           <div className="relative w-64 max-w-[80vw] h-full z-10">
@@ -251,7 +251,7 @@ export const AppShell: React.FC<AppShellProps> = ({
       {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Bar */}
-        <header className="sticky top-0 z-30 h-16 bg-white/90 dark:bg-navy-950/90 backdrop-blur-md border-b border-slate-200 dark:border-navy-700/80 px-4 sm:px-8 flex items-center justify-between gap-3">
+        <header className="sticky top-0 z-30 h-16 bg-white/75 dark:bg-[#080C16]/80 backdrop-blur-xl border-b border-black/[0.06] dark:border-white/[0.08] px-4 sm:px-8 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <button
               onClick={() => setMobileMenuOpen(true)}

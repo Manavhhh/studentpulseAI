@@ -27,9 +27,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   onExploreDemo,
 }) => {
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 dark:bg-navy-950 dark:text-slate-100 transition-colors">
+    <div className="min-h-screen flex flex-col bg-[#F5F5F7] text-[#1D1D1F] dark:bg-[#080C16] dark:text-[#F5F5F7] transition-colors relative overflow-hidden">
+      {/* Subtle Apple-style ambient radial glow */}
+      <div className="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 w-[900px] h-[420px] rounded-full bg-teal-500/10 dark:bg-teal-500/15 blur-3xl" />
+
       {/* Header */}
-      <header className="border-b border-slate-200 dark:border-navy-700/70 bg-white/80 dark:bg-navy-900/80 backdrop-blur-md sticky top-0 z-30">
+      <header className="border-b border-black/[0.06] dark:border-white/[0.08] bg-white/75 dark:bg-[#0D1322]/75 backdrop-blur-xl sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-navy-900 dark:bg-teal-500/15 border border-navy-800 dark:border-teal-500/30 text-teal-400 flex items-center justify-center">
