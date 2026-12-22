@@ -11,6 +11,7 @@ import {
   GithubAuthProvider,
   OAuthProvider,
   Auth,
+  AuthProvider,
   User,
 } from "firebase/auth";
 import {
@@ -135,7 +136,7 @@ export async function firebaseSocialSignIn(
   providerId: SocialProviderId
 ): Promise<{ user: User; savedData: Record<string, unknown> | null }> {
   const { auth, db } = ensureFirebase();
-  let provider;
+  let provider: AuthProvider;
   switch (providerId) {
     case "google":
       provider = new GoogleAuthProvider();
