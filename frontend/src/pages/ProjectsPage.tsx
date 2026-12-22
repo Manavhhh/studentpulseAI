@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { FolderGit2, Plus, Edit2, Trash2, Code2, ExternalLink, AlertCircle, X, Github } from "lucide-react";
+import { FolderGit2, Plus, Edit2, Trash2, Code2, ExternalLink, AlertCircle, X, GitBranch } from "lucide-react";
 import { Project, SkillItem } from "../types";
 import { api } from "../services/api";
 import { fetchPublicGitHubRepo } from "../services/extras";
@@ -205,7 +205,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ onDataChanged, onNot
               disabled={isImportingGithub || !githubUrlInput.trim()}
               className="px-3 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-100 text-xs font-medium rounded-lg transition-colors inline-flex items-center gap-1.5 disabled:opacity-50"
             >
-              <Github className="w-3.5 h-3.5 text-teal-400" />
+              <GitBranch className="w-3.5 h-3.5 text-teal-400" />
               {isImportingGithub ? "Importing..." : "Import GitHub"}
             </button>
           </div>

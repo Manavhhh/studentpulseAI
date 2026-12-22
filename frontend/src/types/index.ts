@@ -144,7 +144,7 @@ export interface InterviewQuestion {
   difficulty: DifficultyLevel;
   concept: string;
   expected_key_points: string[];
-  tip: string;
+  hint: string;
   is_fallback_question?: boolean;
   is_followup?: boolean;
   student_answer?: string | null;

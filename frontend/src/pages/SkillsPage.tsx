@@ -5,7 +5,7 @@ import {
   ChevronUp,
   Trash2,
 } from "lucide-react";
-import { SkillItem } from "../types";
+import { EvidenceItem, SkillItem } from "../types";
 import { api } from "../services/api";
 import { ScoreBadge } from "../components/ScoreBadge";
 import { EvidenceBar } from "../components/EvidenceBar";
@@ -25,7 +25,7 @@ export const SkillsPage: React.FC<SkillsPageProps> = ({ onDataChanged, onNotify 
 
   const [showAddEvidenceModal, setShowAddEvidenceModal] = useState(false);
   const [selectedSkillIdForModal, setSelectedSkillIdForModal] = useState<string>("");
-  const [evSourceType, setEvSourceType] = useState<string>("certification");
+  const [evSourceType, setEvSourceType] = useState<EvidenceItem["source_type"]>("certification");
   const [evTitle, setEvTitle] = useState("");
   const [evScore, setEvScore] = useState<number>(85);
   const [evDate, setEvDate] = useState(new Date().toISOString().slice(0, 10));
@@ -263,7 +263,7 @@ export const SkillsPage: React.FC<SkillsPageProps> = ({ onDataChanged, onNotify 
                   <label className="block font-medium text-zinc-300 mb-1">Category</label>
                   <select
                     value={evSourceType}
-                    onChange={(e) => setEvSourceType(e.target.value)}
+                    onChange={(e) => setEvSourceType(e.target.value as EvidenceItem["source_type"])}
                     className="w-full px-3 py-2 bg-zinc-900 border border-zinc-800 rounded-lg text-zinc-100 outline-none"
                   >
                     <option value="certification">Certification</option>
